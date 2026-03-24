@@ -49,7 +49,7 @@ export function scrt<T = any>({
     throw new Error(`Secrets file not found: ${secretsFile}`);
   }
 
-  let secretsContent = '';
+  let secretsContent: any;
   try {
     if (secrets && typeof secrets === 'string') {
       secretsContent = JSON.parse(secrets);
@@ -64,13 +64,16 @@ export function scrt<T = any>({
   }
 
   const decryptRecursive = (obj: any) => {
+    if (!obj || typeof obj !== 'object') return;
+
     Object.keys(obj).forEach((key) => {
-      if (typeof obj[key] === 'object') {
+      if (obj[key] && typeof obj[key] === 'object') {
         decryptRecursive(obj[key]);
         return;
       }
-      if (!obj[key].startsWith('_e:')) return;
-      obj[key] = decrypt(obj[key].substr(3), keyContent);
+      // Mirror the CLI behavior: decrypt tagged strings and leave other JSON values alone.
+      if (typeof obj[key] !== 'string' || !obj[key].startsWith('_e:')) return;
+      obj[key] = decrypt(obj[key].slice(3), keyContent);
     });
   };
   decryptRecursive(secretsContent);

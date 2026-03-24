@@ -30,7 +30,7 @@ Assuming you have a `secrets.json` file containing plain text secrets, you can e
 npx scrt encrypt path/to/secrets.json path/to/publickey.pem
 ```
 
-This command will encrypt only the plain text secrets and leave the already encrypted ones untouched.
+This command encrypts only string values and leaves already encrypted values untouched. Non-string values such as numbers, booleans, and `null` are preserved as-is.
 
 ## Using Encrypted Secrets in Production
 
@@ -106,19 +106,19 @@ $ scrt encrypt ./secrets.json ./keys/scrt.pem
 
 ```typescript
 scrt<T>(options: {
-  publicKeyPath?: string;
-  privateKeyPath?: string;
-  publicKey?: string;
+  secretsFile?: string;
+  secrets?: string | object;
+  privateKeyFile?: string;
   privateKey?: string;
 }): T
 ```
 
-- `publicKeyPath` - path to the public key file.
-- `privateKeyPath` - path to the private key file.
-- `publicKey` - public key string.
+- `secretsFile` - path to the encrypted secrets JSON file.
+- `secrets` - encrypted secrets as a JSON string or object.
+- `privateKeyFile` - path to the private key file.
 - `privateKey` - private key string.
 
-Both public and private keys can be provided as either a path to a file or as a string. `srct` will return the decrypted object.
+The private key can be provided as either a path to a file or as a string. `scrt` returns the decrypted object.
 
 ### License
 

@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'crypto';
-import { writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
+import { dirname } from 'path';
 import {
   KEY_FORMAT,
   KEY_PAIR_TYPE,
@@ -29,6 +30,9 @@ export async function generateKeys({
       passphrase: PRIVATE_KEY_PASSPHRASE,
     },
   });
+
+  mkdirSync(dirname(publicKeyPath), { recursive: true });
+  mkdirSync(dirname(privateKeyPath), { recursive: true });
 
   writeFileSync(publicKeyPath, publicKey);
   writeFileSync(privateKeyPath, privateKey);

@@ -8,9 +8,13 @@ import { encryptSecrets } from './encryptSecrets';
 
 const args = process.argv.slice(2);
 
-if (args.length === 0) {
-  console.log('No arguments passed');
+const exitWithError = (message: string) => {
+  console.error(message);
   process.exit(1);
+};
+
+if (args.length === 0) {
+  exitWithError('No arguments passed');
 }
 
 const command = args[0];
@@ -50,15 +54,15 @@ const main = async () => {
       },
     ]);
 
-    console.log(c.gray(' > Generating keys...'));
+    console.info(c.gray(' > Generating keys...'));
 
     const privateKey = await generateKeys({
       publicKeyPath: response.publicKeyPath,
       privateKeyPath: response.privateKeyPath,
     });
 
-    console.log(c.gray(' > Public key saved to'), c.green(response.publicKeyPath));
-    console.log(c.gray(' > Private key saved to'), c.green(response.privateKeyPath));
+    console.info(c.gray(' > Public key saved to'), c.green(response.publicKeyPath));
+    console.info(c.gray(' > Private key saved to'), c.green(response.privateKeyPath));
 
     const { showPrivateKey } = await inquirer.prompt([
       {
@@ -70,8 +74,8 @@ const main = async () => {
     ]);
 
     if (showPrivateKey) {
-      console.log(c.gray(' > Private key:\n'));
-      console.log(c.green(privateKey));
+      console.info(c.gray(' > Private key:\n'));
+      console.info(c.green(privateKey));
     }
     return;
   }
@@ -80,39 +84,39 @@ const main = async () => {
     const file = args[1];
     const publicKeyFile = args[2];
     if (!file) {
-      console.log('No file specified');
-      process.exit(1);
+      exitWithError('No file specified');
     }
     if (!publicKeyFile) {
-      console.log('No public key file specified');
-      process.exit(1);
+      exitWithError('No public key file specified');
     }
 
-    const filePath = path.join(process.cwd(), file);
+    // Resolve against cwd so absolute inputs keep working and relative inputs stay predictable.
+    const filePath = path.resolve(process.cwd(), file);
     if (!fs.existsSync(filePath)) {
-      console.log('File does not exist');
-      process.exit(1);
+      exitWithError('File does not exist');
     }
 
-    const publicKeyPath = path.join(process.cwd(), publicKeyFile);
+    const publicKeyPath = path.resolve(process.cwd(), publicKeyFile);
     if (!fs.existsSync(publicKeyPath)) {
-      console.log('Public key does not exist');
-      process.exit(1);
+      exitWithError('Public key does not exist');
     }
 
-    const publicKey = fs.readFileSync(publicKeyFile, 'utf-8');
+    const publicKey = fs.readFileSync(publicKeyPath, 'utf-8');
     const content = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 
     const encrypted = encryptSecrets(content, publicKey);
 
     encrypted.keys.forEach((key) => {
-      console.log(c.gray(' > Encrypted key'), c.green(key));
+      console.info(c.gray(' > Encrypted key'), c.green(key));
     });
-    console.log();
-    console.log(c.gray(' > Saving encrypted file...'), c.green(filePath));
+    console.info();
+    console.info(c.gray(' > Saving encrypted file...'), c.green(filePath));
 
     fs.writeFileSync(filePath, encrypted.content);
+    return;
   }
+
+  exitWithError(`Unknown command: ${command}`);
 };
 
 main().catch((err) => {

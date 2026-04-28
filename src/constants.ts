@@ -1,4 +1,6 @@
-export const ALGORITHM = 'aes-256-ctr';
+export const ALGORITHM = 'aes-256-gcm';
+export const ENCRYPTION_VERSION = 'v1';
+export const GCM_IV_LENGTH = 12;
 export const KEY_PAIR_TYPE = 'rsa';
 export const KEY_TYPE = 'pkcs1';
 export const KEY_FORMAT = 'pem';

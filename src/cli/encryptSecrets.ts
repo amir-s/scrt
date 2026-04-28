@@ -1,15 +1,18 @@
 import { publicEncrypt, randomBytes, createCipheriv } from 'crypto';
-import { ALGORITHM } from '../constants';
+import { ALGORITHM, ENCRYPTION_VERSION, GCM_IV_LENGTH } from '../constants';
 
 const encrypt = (toEncrypt: string, publicKey: string) => {
   const secret = randomBytes(32);
   const encryptedSecret = publicEncrypt({ key: publicKey }, secret).toString('hex');
 
-  const iv = randomBytes(16);
+  const iv = randomBytes(GCM_IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, secret, iv);
   const encrypted = Buffer.concat([cipher.update(Buffer.from(toEncrypt, 'utf-8')), cipher.final()]);
+  const authTag = cipher.getAuthTag();
 
-  return `${encryptedSecret}:${iv.toString('hex')}:${encrypted.toString('hex')}`;
+  return `${ENCRYPTION_VERSION}:${encryptedSecret}:${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString(
+    'hex',
+  )}`;
 };
 
 export const encryptSecrets = (config: object, publicKey: string) => {

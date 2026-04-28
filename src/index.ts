@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'fs';
 import { privateDecrypt, createDecipheriv } from 'crypto';
-import { ALGORITHM, PRIVATE_KEY_PASSPHRASE } from './constants';
+import { ALGORITHM, ENCRYPTION_VERSION, PRIVATE_KEY_PASSPHRASE } from './constants';
 
 const getPrivateKey = (file: string) => {
   if (file && existsSync(file)) return readFileSync(file, 'utf-8');
@@ -8,7 +8,11 @@ const getPrivateKey = (file: string) => {
 };
 
 const decrypt = (toDecrypt: string, privateKey: string) => {
-  const [encryptedSecret, iv, encrypted] = toDecrypt.split(':');
+  const [version, encryptedSecret, iv, authTag, encrypted] = toDecrypt.split(':');
+
+  if (version !== ENCRYPTION_VERSION || !encryptedSecret || !iv || !authTag || !encrypted) {
+    throw new Error(`Unsupported encrypted secret format`);
+  }
 
   const secret = privateDecrypt(
     { key: privateKey, passphrase: PRIVATE_KEY_PASSPHRASE },
@@ -16,6 +20,7 @@ const decrypt = (toDecrypt: string, privateKey: string) => {
   );
 
   const decipher = createDecipheriv(ALGORITHM, secret, Buffer.from(iv, 'hex'));
+  decipher.setAuthTag(Buffer.from(authTag, 'hex'));
 
   const decrypted = Buffer.concat([decipher.update(Buffer.from(encrypted, 'hex')), decipher.final()]);
 
